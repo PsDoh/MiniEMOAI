@@ -37,6 +37,7 @@ function toast(s) {
 
 function setMood(m) {
   state.mood = m;
+
   $('mood-label').textContent = ({
     idle: 'Just hanging out',
     happy: 'Feeling happy',
@@ -58,7 +59,10 @@ function eye(x, y, w, h, blink) {
   ctx.shadowColor = '#32aaff';
   ctx.shadowBlur = 24;
 
-  const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  const g = ctx.createLinearGradient(
+    0, -h / 2, 0, h / 2
+  );
+
   g.addColorStop(0, '#b9f4ff');
   g.addColorStop(.3, '#63caff');
   g.addColorStop(1, '#1886ed');
@@ -80,7 +84,9 @@ function eye(x, y, w, h, blink) {
       0,
       0,
       w / 2,
-      m === 'sleepy' ? Math.max(2, eh * .22) : Math.max(1, eh / 2),
+      m === 'sleepy'
+        ? Math.max(2, eh * .22)
+        : Math.max(1, eh / 2),
       0,
       0,
       Math.PI * 2
@@ -90,8 +96,18 @@ function eye(x, y, w, h, blink) {
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.fillStyle = 'rgba(255,255,255,.75)';
+
   ctx.beginPath();
-  ctx.ellipse(-w * .16, -eh * .16, w * .075, Math.max(1, eh * .09), -.3, 0, Math.PI * 2);
+  ctx.ellipse(
+    -w * .16,
+    -eh * .16,
+    w * .075,
+    Math.max(1, eh * .09),
+    -.3,
+    0,
+    Math.PI * 2
+  );
+
   ctx.fill();
   ctx.restore();
 }
@@ -109,6 +125,7 @@ function render(now) {
 
   bg.addColorStop(0, 'rgba(22,55,92,.22)');
   bg.addColorStop(1, 'rgba(0,0,0,0)');
+
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -131,12 +148,18 @@ function render(now) {
     state.blink = Math.max(0, state.blink - .16);
   }
 
-  if (now > state.talkingUntil && state.mood === 'talking') {
+  if (
+    now > state.talkingUntil &&
+    state.mood === 'talking'
+  ) {
     setMood('idle');
   }
 
-  state.lookX += (state.targetX - state.lookX) * .035;
-  state.lookY += (state.targetY - state.lookY) * .035;
+  state.lookX +=
+    (state.targetX - state.lookX) * .035;
+
+  state.lookY +=
+    (state.targetY - state.lookY) * .035;
 
   const bob = Math.sin(now / 850) * 2.2;
   const ew = 112;
@@ -150,9 +173,10 @@ function render(now) {
   if (['listening', 'talking'].includes(state.mood)) {
     ctx.save();
 
-    ctx.strokeStyle = state.mood === 'listening'
-      ? 'rgba(80,220,255,.45)'
-      : 'rgba(76,170,255,.42)';
+    ctx.strokeStyle =
+      state.mood === 'listening'
+        ? 'rgba(80,220,255,.45)'
+        : 'rgba(76,170,255,.42)';
 
     ctx.lineWidth = 3;
     ctx.shadowColor = '#3abaff';
@@ -161,11 +185,14 @@ function render(now) {
 
     for (let i = 0; i <= 40; i++) {
       const x = 100 + i * 8;
-      const amp = state.mood === 'talking'
-        ? 10 + Math.sin(now / 80 + i * .8) * 9
-        : 5 + Math.sin(now / 180 + i * .4) * 4;
 
-      const y = 405 + Math.sin(i * .5 + now / 190) * amp;
+      const amp =
+        state.mood === 'talking'
+          ? 10 + Math.sin(now / 80 + i * .8) * 9
+          : 5 + Math.sin(now / 180 + i * .4) * 4;
+
+      const y =
+        405 + Math.sin(i * .5 + now / 190) * amp;
 
       if (i) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
@@ -183,8 +210,11 @@ requestAnimationFrame(render);
 function trackPointer(e) {
   const r = canvas.getBoundingClientRect();
 
-  state.targetX = ((e.clientX - r.left) / r.width - .5) * 18;
-  state.targetY = ((e.clientY - r.top) / r.height - .5) * 12;
+  state.targetX =
+    ((e.clientX - r.left) / r.width - .5) * 18;
+
+  state.targetY =
+    ((e.clientY - r.top) / r.height - .5) * 12;
 }
 
 canvas.addEventListener('pointermove', trackPointer);
@@ -202,6 +232,7 @@ canvas.addEventListener('pointerleave', () => {
 
 $('face-hit').addEventListener('click', () => {
   state.panel = !state.panel;
+
   $('panel').classList.toggle('hidden', !state.panel);
 
   if (state.panel) {
@@ -213,8 +244,13 @@ $('settings-toggle').addEventListener('click', () => {
   $('settings').classList.toggle('hidden');
 });
 
-$('minimize').addEventListener('click', () => win.minimize());
-$('close').addEventListener('click', () => win.close());
+$('minimize').addEventListener('click', () => {
+  win.minimize();
+});
+
+$('close').addEventListener('click', () => {
+  win.close();
+});
 
 $('drag-handle').addEventListener('pointerdown', async e => {
   if (e.target.closest('button')) return;
@@ -240,6 +276,7 @@ $('save-settings').addEventListener('click', async () => {
 
 function addBubble(text, kind) {
   const el = document.createElement('div');
+
   el.className = 'bubble ' + kind;
   el.textContent = text;
 
@@ -263,7 +300,9 @@ function speak(text) {
     u.lang = 'zh-CN';
   } else if (/[\u3040-\u30ff]/.test(text)) {
     u.lang = 'ja-JP';
-  } else if (/\b(aku|kamu|yang|dengan|untuk|tidak|bisa|saya|dan|ini|itu)\b/i.test(text)) {
+  } else if (
+    /\b(aku|kamu|yang|dengan|untuk|tidak|bisa|saya|dan|ini|itu)\b/i.test(text)
+  ) {
     u.lang = 'id-ID';
   } else {
     u.lang = 'en-US';
@@ -314,13 +353,20 @@ async function sendMessage(text) {
 
     setMood('talking');
 
-    state.talkingUntil = performance.now() +
+    state.talkingUntil =
+      performance.now() +
       Math.min(6000, Math.max(1800, answer.length * 22));
 
     speak(answer);
+
   } catch (e) {
-    addBubble('Connection issue: ' + String(e), 'error');
+    addBubble(
+      'Connection issue: ' + String(e),
+      'error'
+    );
+
     setMood('curious');
+
   } finally {
     state.busy = false;
     $('status-text').textContent = 'online';
@@ -332,11 +378,15 @@ $('chat-form').addEventListener('submit', e => {
   sendMessage($('message-input').value);
 });
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SR =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
 let recognition;
 
 if (SR) {
   recognition = new SR();
+
   recognition.continuous = false;
   recognition.interimResults = false;
   recognition.lang = 'id-ID';
@@ -344,12 +394,15 @@ if (SR) {
   recognition.onstart = () => {
     state.listening = true;
     setMood('listening');
+
     $('voice-state').textContent = 'Listening…';
     $('mic').textContent = '■';
   };
 
   recognition.onresult = e => {
-    $('message-input').value = e.results[0][0].transcript;
+    $('message-input').value =
+      e.results[0][0].transcript;
+
     sendMessage($('message-input').value);
   };
 
@@ -371,18 +424,24 @@ if (SR) {
 
 $('mic').addEventListener('click', () => {
   if (!recognition) {
-    toast('Speech recognition is not available here. Use text input.');
+    toast(
+      'Speech recognition is not available here. Use text input.'
+    );
     return;
   }
 
   try {
-    recognition.lang = $('voice-language').value === 'auto'
-      ? 'id-ID'
-      : $('voice-language').value;
+    recognition.lang =
+      $('voice-language').value === 'auto'
+        ? 'id-ID'
+        : $('voice-language').value;
 
-    state.listening
-      ? recognition.stop()
-      : recognition.start();
+    if (state.listening) {
+      recognition.stop();
+    } else {
+      recognition.start();
+    }
+
   } catch {
     toast('Microphone is busy. Try again.');
   }
@@ -390,10 +449,14 @@ $('mic').addEventListener('click', () => {
 
 $('clear-chat').addEventListener('click', () => {
   state.history = [];
+
   localStorage.removeItem('mini-emo-history');
   $('messages').innerHTML = '';
 
-  addBubble('Fresh start! What should we talk about?', 'bot');
+  addBubble(
+    'Fresh start! What should we talk about?',
+    'bot'
+  );
 });
 
 try {
@@ -402,15 +465,25 @@ try {
   ).slice(-16);
 
   for (const m of state.history) {
-    addBubble(m.text, m.role === 'user' ? 'user' : 'bot');
+    addBubble(
+      m.text,
+      m.role === 'user' ? 'user' : 'bot'
+    );
   }
 } catch {}
 
-try {
-  if (!await invoke('has_api_key')) {
-    $('settings').classList.remove('hidden');
-    toast('Add your Gemini API key in settings to start chatting');
+async function checkApiKey() {
+  try {
+    if (!await invoke('has_api_key')) {
+      $('settings').classList.remove('hidden');
+
+      toast(
+        'Add your Gemini API key in settings to start chatting'
+      );
+    }
+  } catch {
+    toast('Run inside the Tauri desktop app');
   }
-} catch {
-  toast('Run inside the Tauri desktop app');
 }
+
+checkApiKey();
