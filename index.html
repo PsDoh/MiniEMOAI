@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#05070d" />
+  <title>MINI EMO</title>
+</head>
+<body>
+  <main id="app">
+    <div id="drag-handle" aria-label="Drag window"><span class="brand">MINI EMO</span><button id="minimize" title="Minimize">—</button><button id="close" title="Close">×</button></div>
+    <section id="face-wrap" aria-label="Animated robot face">
+      <canvas id="face" width="520" height="520"></canvas>
+      <div id="status"><i></i><span id="status-text">online</span></div>
+      <button id="face-hit" aria-label="Open chat"></button>
+    </section>
+    <section id="panel" class="hidden">
+      <header class="panel-head"><div><strong>MINI EMO</strong><small id="mood-label">Ready to chat</small></div><button id="settings-toggle" title="Settings">⚙</button></header>
+      <div id="settings" class="settings hidden">
+        <label>Gemini API key<input id="api-key" type="password" placeholder="Paste your API key" autocomplete="off"></label>
+        <label>Model<input id="model-name" type="text" value="gemini-2.5-flash" spellcheck="false"></label>
+        <label>Voice language<select id="voice-language"><option value="auto">Auto detect</option><option value="id-ID">Indonesian</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="ja-JP">日本語</option><option value="fr-FR">Français</option></select></label>
+        <button id="save-settings" class="secondary">Save settings</button>
+        <p class="hint">The key is stored locally on this Windows account. Do not share your key or this Windows profile.</p>
+      </div>
+      <div id="messages" aria-live="polite"><div class="bubble bot">Hey! I'm MINI EMO. Tap the mic or type something. ✦</div></div>
+      <form id="chat-form"><input id="message-input" placeholder="Talk to me…" autocomplete="off"/><button id="mic" type="button" title="Voice input">🎙</button><button id="send" type="submit" title="Send">➤</button></form>
+      <footer><span id="voice-state">Voice input uses your browser's speech service.</span><button id="clear-chat" type="button">Clear</button></footer>
+    </section>
+    <div id="toast" role="status"></div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
