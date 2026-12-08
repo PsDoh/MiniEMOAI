@@ -260,11 +260,26 @@ $('drag-handle').addEventListener('pointerdown', async e => {
   } catch {}
 });
 
+function updateProviderFields() {
+  const provider = $('provider').value;
+  const isOpenAI = provider === 'openai';
+  $('api-key-label').childNodes[0].textContent =
+    isOpenAI ? 'OpenAI API key' : 'Gemini API key';
+  $('api-key').placeholder =
+    isOpenAI ? 'Paste your OpenAI API key' : 'Paste your Gemini API key';
+  $('model-name').value =
+    isOpenAI ? 'gpt-4o-mini' : 'gemini-2.5-flash';
+}
+$('provider').addEventListener('change', updateProviderFields);
+updateProviderFields();
+
 $('save-settings').addEventListener('click', async () => {
   try {
     await invoke('save_settings', {
+      provider: $('provider').value,
       apiKey: $('api-key').value.trim(),
-      model: $('model-name').value.trim() || 'gemini-2.5-flash'
+      model: $('model-name').value.trim() ||
+        ($('provider').value === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash')
     });
 
     $('api-key').value = '';
@@ -478,7 +493,7 @@ async function checkApiKey() {
       $('settings').classList.remove('hidden');
 
       toast(
-        'Add your Gemini API key in settings to start chatting'
+        'Add an API key in settings to start chatting'
       );
     }
   } catch {

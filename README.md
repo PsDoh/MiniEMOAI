@@ -1,6 +1,6 @@
 # MINI EMO Screen Edition (starter v0.1.0)
 
-A lightweight Windows desktop companion prototype: frameless floating OLED-style face, canvas expressions, click-to-open chat panel, text chat through Gemini API, speech synthesis, and optional browser speech recognition.
+A lightweight Windows desktop companion prototype: frameless floating OLED-style face, canvas expressions, click-to-open chat panel, text chat through OpenAI API or Google Gemini, speech synthesis, and optional browser speech recognition.
 
 ## Requirements
 - Windows 10 64-bit (WebView2 is normally included on Windows 10 1803+)
@@ -69,3 +69,14 @@ MiniEmoScreenEdition/
     capabilities/default.json
     src/main.rs
 ```
+
+
+## Configure OpenAI or Gemini
+1. Open MINI EMO and click the gear icon.
+2. Choose **OpenAI API** or **Google Gemini**.
+3. Paste the matching API key and save.
+4. For OpenAI, the default model is `gpt-4o-mini`. For Gemini, it is `gemini-2.5-flash`.
+5. Send a test message in the chat panel.
+
+OpenAI API keys are created and managed at https://platform.openai.com/api-keys.
+A ChatGPT Plus/Free subscription is separate from API billing; ChatGPT account passwords cannot be used as API keys. API usage may require a separately funded API account. Never share your API key in chat, screenshots, or public repositories.

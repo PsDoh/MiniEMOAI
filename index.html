@@ -17,11 +17,12 @@
     <section id="panel" class="hidden">
       <header class="panel-head"><div><strong>MINI EMO</strong><small id="mood-label">Ready to chat</small></div><button id="settings-toggle" title="Settings">⚙</button></header>
       <div id="settings" class="settings hidden">
-        <label>Gemini API key<input id="api-key" type="password" placeholder="Paste your API key" autocomplete="off"></label>
-        <label>Model<input id="model-name" type="text" value="gemini-2.5-flash" spellcheck="false"></label>
+        <label>AI Provider<select id="provider"><option value="openai">OpenAI API</option><option value="gemini">Google Gemini</option></select></label>
+        <label id="api-key-label">OpenAI API key<input id="api-key" type="password" placeholder="Paste your OpenAI API key" autocomplete="off"></label>
+        <label>Model<input id="model-name" type="text" value="gpt-4o-mini" spellcheck="false"></label>
         <label>Voice language<select id="voice-language"><option value="auto">Auto detect</option><option value="id-ID">Indonesian</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="ja-JP">日本語</option><option value="fr-FR">Français</option></select></label>
         <button id="save-settings" class="secondary">Save settings</button>
-        <p class="hint">The key is stored locally on this Windows account. Do not share your key or this Windows profile.</p>
+        <p class="hint">The selected provider and API key are stored locally on this Windows account. Never share your API key. OpenAI API usage may require separate billing.</p>
       </div>
       <div id="messages" aria-live="polite"><div class="bubble bot">Hey! I'm MINI EMO. Tap the mic or type something. ✦</div></div>
       <form id="chat-form"><input id="message-input" placeholder="Talk to me…" autocomplete="off"/><button id="mic" type="button" title="Voice input">🎙</button><button id="send" type="submit" title="Send">➤</button></form>

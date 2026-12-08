@@ -29,7 +29,19 @@
         "skipTaskbar": false
       }
     ],
-    "security": { "csp": "default-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost https://generativelanguage.googleapis.com; img-src 'self' asset: data: blob:" }
+    "security": {
+      "csp": "default-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost https://generativelanguage.googleapis.com https://api.openai.com; img-src 'self' asset: data: blob:"
+    }
   },
-  "bundle": { "active": true, "targets": ["nsis"], "windows": { "nsis": { "displayLanguageSelector": false } } }
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": false
+      }
+    }
+  }
 }
