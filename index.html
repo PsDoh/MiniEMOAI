@@ -26,6 +26,13 @@
         <label id="api-key-label">Cloudflare API token<input id="api-key" type="password" placeholder="Paste Cloudflare API token" autocomplete="off"></label>
         <div id="key-status" class="hint">No API key saved yet.</div>
         <label>Model<input id="model-name" type="text" value="@cf/zai-org/glm-4.7-flash" spellcheck="false"></label><p class="hint">GLM-4.7-Flash: model multibahasa untuk percakapan dan mengikuti instruksi. Pemakaian Workers AI mengikuti kuota akun Cloudflare.</p>
+        <div class="section-title">Skin &amp; karakter</div>
+        <label>Pilih skin MINI EMO<select id="skin-select"><option value="classic">EMO Classic — Blue</option><option value="mint">Mint Buddy — Mint</option><option value="sunset">Sunny — Sunset</option><option value="galaxy">Galaxy — Purple</option><option value="rose">Rosie — Pink</option></select></label>
+        <p class="hint">Setiap skin punya warna cahaya dan aksen sendiri. Pilihan tersimpan otomatis di komputer ini.</p>
+        <div class="section-title">Animasi &amp; sound effects</div>
+        <label>Volume SFX <input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+        <div class="animation-buttons"><button id="anim-wave" type="button" class="secondary">👋 Wave</button><button id="anim-dance" type="button" class="secondary">✨ Dance</button><button id="anim-love" type="button" class="secondary">💗 Love</button><button id="anim-sleep" type="button" class="secondary">💤 Sleep</button></div>
+        <p class="hint">Animasi punya transisi lembut, gerakan idle acak, dan efek suara pendek. SFX bisa dimatikan dengan menggeser volume ke 0.</p>
         <label>Voice language<select id="voice-language"><option value="auto">Auto detect</option><option value="id-ID" selected>Bahasa Indonesia</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="ja-JP">日本語</option><option value="fr-FR">Français</option></select></label>
         <label>Robot voice<select id="voice-name"><option value="">System default</option></select></label>
         <label>Voice style<select id="voice-style"><option value="emo">EMO robot</option><option value="soft">Soft</option><option value="bright">Bright</option></select></label>
