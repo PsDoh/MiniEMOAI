@@ -1,6 +1,6 @@
 # MINI EMO Screen Edition (starter v0.1.0)
 
-A lightweight Windows desktop companion prototype: frameless floating OLED-style face, canvas expressions, click-to-open chat panel, text chat through OpenAI API or Google Gemini, speech synthesis, and optional browser speech recognition.
+A lightweight Windows desktop companion prototype: frameless floating OLED-style face, canvas expressions, click-to-open chat panel, text chat through Gemini API, speech synthesis, and optional browser speech recognition.
 
 ## Requirements
 - Windows 10 64-bit (WebView2 is normally included on Windows 10 1803+)
@@ -71,12 +71,17 @@ MiniEmoScreenEdition/
 ```
 
 
-## Configure OpenAI or Gemini
-1. Open MINI EMO and click the gear icon.
-2. Choose **OpenAI API** or **Google Gemini**.
-3. Paste the matching API key and save.
-4. For OpenAI, the default model is `gpt-4o-mini`. For Gemini, it is `gemini-2.5-flash`.
-5. Send a test message in the chat panel.
+## AI providers (OpenAI, Gemini, Cloudflare Workers AI)
+MINI EMO supports three providers. Open Settings and select the provider, then enter its credentials and model:
 
-OpenAI API keys are created and managed at https://platform.openai.com/api-keys.
-A ChatGPT Plus/Free subscription is separate from API billing; ChatGPT account passwords cannot be used as API keys. API usage may require a separately funded API account. Never share your API key in chat, screenshots, or public repositories.
+- **Cloudflare Workers AI** (default): API token + Account ID. Default model: `@cf/meta/llama-3.1-8b-instruct`.
+- **OpenAI API**: API key. Default model: `gpt-4o-mini`.
+- **Google Gemini**: API key. Default model: `gemini-2.5-flash`.
+
+The API token/key field is intentionally cleared after saving. The app shows a confirmation that credentials were saved; it does not display the secret again. Leave the key field blank to keep the already saved key for that provider. Credentials are stored in the current Windows user's Tauri app-data folder. Do not upload `settings.json` or API credentials to GitHub.
+
+Cloudflare Workers AI requires both an API token and Account ID. Create a token from the Workers AI REST API page and keep it private. Cloudflare currently documents a free allocation of 10,000 Neurons per day on the Workers Free plan; usage and model availability are subject to Cloudflare's current limits. See:
+https://developers.cloudflare.com/workers-ai/get-started/rest-api/
+https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+OpenAI API billing is separate from a ChatGPT subscription. Gemini and OpenAI account eligibility and terms apply; do not bypass provider age requirements.

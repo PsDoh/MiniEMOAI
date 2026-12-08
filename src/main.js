@@ -260,32 +260,67 @@ $('drag-handle').addEventListener('pointerdown', async e => {
   } catch {}
 });
 
-function updateProviderFields() {
+const providerDefaults = {
+  cloudflare: '@cf/meta/llama-3.1-8b-instruct',
+  openai: 'gpt-4o-mini',
+  gemini: 'gemini-2.5-flash'
+};
+
+function updateProviderFields(resetModel = false) {
   const provider = $('provider').value;
-  const isOpenAI = provider === 'openai';
-  $('api-key-label').childNodes[0].textContent =
-    isOpenAI ? 'OpenAI API key' : 'Gemini API key';
-  $('api-key').placeholder =
-    isOpenAI ? 'Paste your OpenAI API key' : 'Paste your Gemini API key';
-  $('model-name').value =
-    isOpenAI ? 'gpt-4o-mini' : 'gemini-2.5-flash';
+  const isCloudflare = provider === 'cloudflare';
+  $('account-id-row').classList.toggle('hidden', !isCloudflare);
+
+  const labels = {
+    cloudflare: 'Cloudflare API token',
+    openai: 'OpenAI API key',
+    gemini: 'Gemini API key'
+  };
+  $('api-key-label').childNodes[0].textContent = labels[provider];
+  $('api-key').placeholder = `Paste ${labels[provider]}`;
+  if (resetModel || !$('model-name').value.trim()) {
+    $('model-name').value = providerDefaults[provider];
+  }
 }
-$('provider').addEventListener('change', updateProviderFields);
-updateProviderFields();
+
+$('provider').addEventListener('change', () => updateProviderFields(true));
+
+async function refreshSettingsStatus() {
+  const saved = await invoke('get_settings');
+  $('provider').value = saved.provider;
+  $('model-name').value = saved.model;
+  $('account-id').value = saved.cloudflareAccountId || '';
+  updateProviderFields(false);
+  $('key-status').textContent = saved.hasApiKey
+    ? `✓ API credentials saved for ${saved.provider}. Key is hidden.`
+    : 'No complete API credentials saved for this provider.';
+  return saved;
+}
 
 $('save-settings').addEventListener('click', async () => {
+  const button = $('save-settings');
+  button.disabled = true;
+  button.textContent = 'Saving…';
+
   try {
-    await invoke('save_settings', {
+    const saved = await invoke('save_settings', {
       provider: $('provider').value,
       apiKey: $('api-key').value.trim(),
-      model: $('model-name').value.trim() ||
-        ($('provider').value === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash')
+      accountId: $('account-id').value.trim(),
+      model: $('model-name').value.trim()
     });
 
     $('api-key').value = '';
-    toast('Settings saved on this PC');
+    $('key-status').textContent = saved.hasApiKey
+      ? `✓ Saved successfully for ${saved.provider}. Key is hidden.`
+      : 'Provider/model saved, but API key or Account ID is still missing.';
+    toast(saved.hasApiKey ? 'Settings saved successfully' : 'Settings saved; add missing credentials');
   } catch (e) {
-    toast(String(e));
+    $('key-status').textContent = 'Save failed: ' + String(e);
+    toast('Could not save settings: ' + String(e));
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save settings';
   }
 });
 
@@ -489,15 +524,13 @@ try {
 
 async function checkApiKey() {
   try {
-    if (!await invoke('has_api_key')) {
+    const saved = await refreshSettingsStatus();
+    if (!saved.hasApiKey) {
       $('settings').classList.remove('hidden');
-
-      toast(
-        'Add an API key in settings to start chatting'
-      );
+      toast('Choose an AI provider and add its API credentials in settings');
     }
-  } catch {
-    toast('Run inside the Tauri desktop app');
+  } catch (e) {
+    toast('Could not load saved settings: ' + String(e));
   }
 }
 
