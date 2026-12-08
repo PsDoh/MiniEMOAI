@@ -101,3 +101,11 @@ To change the model, open Settings and replace the Model field with an exact mod
 - Pembacaan respons Cloudflare kini mendukung format Chat Completions dan format native Workers AI.
 - Jika respons kosong, aplikasi menampilkan informasi diagnostik aman (tanpa API token).
 - Permintaan menggunakan `max_completion_tokens` dan menonaktifkan keluaran thinking agar jawaban percakapan langsung lebih konsisten.
+
+
+## V2.2 — Webcam & Gesture Edition
+- Webcam is opt-in; video is processed locally using MediaPipe Hands (one hand). No camera recording or upload is implemented.
+- Basic gestures: pointing/finger-gun-like pose triggers a playful dodge, open palm triggers happy, fist triggers curious. Recognition is approximate and depends on camera angle/lighting.
+- Custom gesture recorder stores a local landmark fingerprint and selected animation in localStorage.
+- MediaPipe package assets/model are loaded from jsDelivr and Google Storage on first use, so internet is required for first camera initialization.
+- Cartoon voice mode raises pitch and adjusts speech rate using Windows Indonesian TTS voices. It does not clone the original EMO robot voice; exact voice matching requires a licensed voice asset/service.

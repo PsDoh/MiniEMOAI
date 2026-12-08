@@ -46,7 +46,8 @@ function setMood(m) {
     talking: 'Talking to you',
     listening: 'Listening…',
     sleepy: 'A little sleepy',
-    sad: 'A little sad'
+    sad: 'A little sad',
+    surprised: 'Whoa!'
   })[m] || 'Here with you';
 }
 
@@ -161,14 +162,16 @@ function render(now) {
   state.lookY +=
     (state.targetY - state.lookY) * .035;
 
+  if (state.dodgeUntil && now < state.dodgeUntil) { state.lookX += (state.targetX-state.lookX)*.22; state.lookY += (state.targetY-state.lookY)*.22; } else if (state.gestureActionUntil && now > state.gestureActionUntil) { state.targetX=0; state.targetY=0; state.dodgeUntil=0; state.gestureActionUntil=0; if(state.mood==='surprised'||state.mood==='curious'||state.mood==='happy') setMood('idle'); }
   const bob = Math.sin(now / 850) * 2.2;
   const ew = 112;
   const eh = 150;
   const gap = 65;
-  const cy = H * .47 + bob;
+  const cy = H * .47 + bob + state.lookY;
+  const faceShiftX = state.lookX;
 
-  eye(W / 2 - gap - ew / 2, cy, ew, eh, state.blink);
-  eye(W / 2 + gap + ew / 2, cy, ew, eh, state.blink);
+  eye(W / 2 - gap - ew / 2 + faceShiftX, cy, ew, eh, state.blink);
+  eye(W / 2 + gap + ew / 2 + faceShiftX, cy, ew, eh, state.blink);
 
   if (['listening', 'talking'].includes(state.mood)) {
     ctx.save();
@@ -388,15 +391,15 @@ function speak(text) {
   const style = $('voice-style')?.value || 'emo';
   const customRate = Number($('voice-rate')?.value || 0.95);
   if (style === 'emo') {
-    // A subtle electronic/robotic character; actual timbre depends on installed OS voice.
+    // Bright, playful high-pitched cartoon-robot delivery. Timbre still depends on Windows TTS.
     u.rate = customRate;
-    u.pitch = 0.78;
+    u.pitch = 1.28;
   } else if (style === 'soft') {
-    u.rate = Math.max(0.75, customRate - 0.08);
-    u.pitch = 0.92;
+    u.rate = Math.max(0.75, customRate - 0.05);
+    u.pitch = 1.02;
   } else {
-    u.rate = Math.min(1.2, customRate + 0.08);
-    u.pitch = 1.18;
+    u.rate = Math.min(1.2, customRate + 0.10);
+    u.pitch = 1.38;
   }
   u.volume = 1;
   u.onstart = () => setMood('talking');
@@ -414,11 +417,141 @@ $('voice-style')?.addEventListener('change', () => {
 $('voice-rate')?.addEventListener('change', () => {
   localStorage.setItem('mini-emo-voice-rate', $('voice-rate').value);
 });
-$('test-voice')?.addEventListener('click', () => speak('Halo! Aku MINI EMO. Sistem aktif. Senang bisa ngobrol denganmu.'));
+$('test-voice')?.addEventListener('click', () => speak('Haaai! Aku MINI EMO! Bip-bip! Ayo main dan ngobrol bareng aku!'));
 
 // Restore local voice preferences after the controls exist.
 if ($('voice-style')) $('voice-style').value = localStorage.getItem('mini-emo-voice-style') || 'emo';
 if ($('voice-rate')) $('voice-rate').value = localStorage.getItem('mini-emo-voice-rate') || '0.95';
+
+// Webcam hand tracking (MediaPipe). Camera is opt-in and processed locally in the app.
+let cameraStream = null;
+let handLandmarker = null;
+let cameraLoop = false;
+let lastVideoTime = -1;
+let lastGestureAt = 0;
+let recordingGesture = false;
+let recordingSamples = [];
+let customGestures = [];
+try { customGestures = JSON.parse(localStorage.getItem('mini-emo-custom-gestures') || '[]'); } catch {}
+
+function gestureFeatures(landmarks) {
+  // Normalize landmarks relative to wrist and palm size for a simple pose fingerprint.
+  const wrist = landmarks[0];
+  const middleBase = landmarks[9];
+  const scale = Math.max(0.001, Math.hypot(middleBase.x-wrist.x, middleBase.y-wrist.y));
+  return landmarks.slice(1).flatMap(p => [(p.x-wrist.x)/scale, (p.y-wrist.y)/scale]);
+}
+function averageFeatures(samples) {
+  return samples[0].map((_,i)=>samples.reduce((sum,row)=>sum+row[i],0)/samples.length);
+}
+function featureDistance(a,b) {
+  if (!a || !b || a.length!==b.length) return Infinity;
+  let sum=0; for(let i=0;i<a.length;i++) sum+=(a[i]-b[i])**2;
+  return Math.sqrt(sum/a.length);
+}
+function fingerExtended(lm, tip, pip) { return Math.hypot(lm[tip].x-lm[0].x,lm[tip].y-lm[0].y) > Math.hypot(lm[pip].x-lm[0].x,lm[pip].y-lm[0].y)*1.18; }
+function recognizeBasicGesture(lm) {
+  const index=fingerExtended(lm,8,6), middle=fingerExtended(lm,12,10), ring=fingerExtended(lm,16,14), pinky=fingerExtended(lm,20,18);
+  const thumb=Math.hypot(lm[4].x-lm[5].x,lm[4].y-lm[5].y) > Math.hypot(lm[3].x-lm[5].x,lm[3].y-lm[5].y)*1.12;
+  if(index && !middle && !ring && !pinky && thumb) return 'finger-point';
+  if(index && middle && ring && pinky) return 'open-palm';
+  if(!index && !middle && !ring && !pinky) return 'fist';
+  return 'hand';
+}
+function reactToGesture(name) {
+  const now=performance.now(); if(now-lastGestureAt<1100) return;
+  lastGestureAt=now;
+  $('gesture-status').textContent='Gerakan terdeteksi: '+name;
+  if(name==='finger-point') {
+    setMood('surprised'); state.dodgeUntil=now+1100; state.targetX = (Math.random()<.5?-1:1)*26; state.targetY=-12;
+    $('status-text').textContent='whoa!';
+  } else if(name==='open-palm') {
+    setMood('happy'); state.targetX=0; state.targetY=-4; state.gestureActionUntil=now+1200;
+  } else if(name==='fist') {
+    setMood('curious'); state.targetX=0; state.targetY=5; state.gestureActionUntil=now+1000;
+  } else {
+    const match=customGestures.find(g=>featureDistance(g.features, window.currentHandFeatures)<0.22);
+    if(match) playCustomAction(match.action, match.name);
+  }
+}
+function playCustomAction(action, label='gerakan khusus') {
+  const now=performance.now(); state.gestureActionUntil=now+1500;
+  $('gesture-status').textContent='MINI EMO mengenali: '+label;
+  if(action==='dodge') { setMood('surprised'); state.dodgeUntil=now+1000; state.targetX=25; }
+  else if(action==='surprised') { setMood('surprised'); state.targetY=-12; }
+  else if(action==='happy'||action==='wave') { setMood('happy'); state.targetX=0; }
+  else { setMood('curious'); state.targetX=-8; }
+}
+async function startHandCamera() {
+  try {
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error('Akses webcam tidak tersedia di WebView ini.');
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const video=$('hand-camera'); video.srcObject=cameraStream; await video.play();
+    $('camera-indicator').classList.remove('hidden'); $('camera-start').disabled=true; $('camera-stop').disabled=false; $('record-gesture').disabled=false;
+    $('gesture-status').textContent='Memuat pengenal gerakan tangan…';
+    if(!handLandmarker) {
+      const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+    }
+    cameraLoop=true; $('gesture-status').textContent='Webcam aktif. Tunjukkan telapak tangan ke kamera.'; detectHands();
+  } catch(e) {
+    stopHandCamera(); $('gesture-status').textContent='Webcam gagal: '+String(e); toast('Tidak bisa mengaktifkan webcam. Periksa izin kamera.');
+  }
+}
+function detectHands() {
+  if(!cameraLoop || !handLandmarker) return;
+  const video=$('hand-camera');
+  if(video.readyState>=2 && video.currentTime!==lastVideoTime) {
+    lastVideoTime=video.currentTime;
+    const result=handLandmarker.detectForVideo(video,performance.now());
+    if(result.landmarks?.length) {
+      const lm=result.landmarks[0]; window.currentHandFeatures=gestureFeatures(lm);
+      if(recordingGesture) {
+        recordingSamples.push(window.currentHandFeatures);
+        if(recordingSamples.length>=24) finishGestureRecording();
+      } else {
+        const basic=recognizeBasicGesture(lm);
+        if(basic!=='hand') reactToGesture(basic);
+        else {
+          const custom=customGestures.find(g=>featureDistance(g.features,window.currentHandFeatures)<0.16);
+          if(custom && performance.now()-lastGestureAt>1200) { lastGestureAt=performance.now(); playCustomAction(custom.action,custom.name); }
+        }
+      }
+    }
+  }
+  requestAnimationFrame(detectHands);
+}
+function stopHandCamera() {
+  cameraLoop=false; recordingGesture=false; recordingSamples=[];
+  if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null;
+  const video=$('hand-camera'); if(video) video.srcObject=null;
+  $('camera-indicator')?.classList.add('hidden');
+  if($('camera-start')) $('camera-start').disabled=false;
+  if($('camera-stop')) $('camera-stop').disabled=true;
+  if($('record-gesture')) $('record-gesture').disabled=true;
+  if($('gesture-status')) $('gesture-status').textContent='Webcam mati.';
+  state.targetX=0; state.targetY=0; setMood('idle');
+}
+function finishGestureRecording() {
+  recordingGesture=false;
+  const name=$('custom-gesture-name').value.trim() || `Gerakan ${customGestures.length+1}`;
+  const action=$('custom-gesture-action').value;
+  const features=averageFeatures(recordingSamples);
+  customGestures.push({name,action,features});
+  customGestures=customGestures.slice(-12);
+  localStorage.setItem('mini-emo-custom-gestures',JSON.stringify(customGestures));
+  recordingSamples=[]; $('record-gesture').textContent='Rekam gerakan tangan';
+  $('gesture-status').textContent=`Tersimpan: ${name}. Coba ulangi pose itu.`; toast('Gerakan khusus berhasil disimpan!');
+}
+$('camera-start').addEventListener('click',startHandCamera);
+$('camera-stop').addEventListener('click',stopHandCamera);
+$('record-gesture').addEventListener('click',()=>{
+  if(!cameraLoop) return;
+  recordingGesture=true; recordingSamples=[]; $('record-gesture').textContent='Sedang merekam pose…';
+  $('gesture-status').textContent='Tahan pose tangan yang ingin kamu ajarkan selama beberapa detik.';
+});
+window.addEventListener('beforeunload',stopHandCamera);
 
 async function sendMessage(text) {
   text = text.trim();

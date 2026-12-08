@@ -30,7 +30,18 @@
         <label>Robot voice<select id="voice-name"><option value="">System default</option></select></label>
         <label>Voice style<select id="voice-style"><option value="emo">EMO robot</option><option value="soft">Soft</option><option value="bright">Bright</option></select></label>
         <label>Speaking speed <input id="voice-rate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></label>
-        <button id="test-voice" type="button" class="secondary">Test robot voice</button>
+        <button id="test-voice" type="button" class="secondary">Tes suara kartun MINI EMO</button>
+        <p class="hint">Suara memakai TTS Bahasa Indonesia yang tersedia di Windows. Gaya kartun mengubah nada dan kecepatan; kualitas suara bergantung pada voice Windows yang terpasang.</p>
+        <div class="section-title">Gerakan tangan &amp; webcam</div>
+        <button id="camera-start" type="button" class="secondary">Aktifkan webcam</button>
+        <button id="camera-stop" type="button" class="secondary" disabled>Matikan webcam</button>
+        <div id="gesture-status" class="hint">Webcam mati. Kamera hanya aktif setelah kamu menekan tombol.</div>
+        <video id="hand-camera" autoplay playsinline muted></video>
+        <div id="camera-indicator" class="hidden">● CAMERA AKTIF</div>
+        <label>Nama gerakan baru<input id="custom-gesture-name" type="text" maxlength="24" placeholder="Contoh: salam rahasia"></label>
+        <label>Animasi saat gerakan dikenali<select id="custom-gesture-action"><option value="happy">Senang</option><option value="dodge">Menghindar</option><option value="surprised">Kaget</option><option value="curious">Penasaran</option><option value="wave">Menyapa</option></select></label>
+        <button id="record-gesture" type="button" class="secondary" disabled>Rekam gerakan tangan</button>
+        <p class="hint">Untuk membuat gerakan sendiri: aktifkan webcam, pilih animasi, tekan Rekam, lalu tunjukkan satu pose tangan selama beberapa detik. Data pose disimpan lokal di komputer.</p>
         <button id="save-settings" class="secondary">Save settings</button>
         <p class="hint">Leave the API token field empty to keep the saved key. Keys are stored locally on this Windows account. Never share them or upload them to GitHub.</p>
       </div>
