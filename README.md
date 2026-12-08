@@ -85,3 +85,13 @@ https://developers.cloudflare.com/workers-ai/get-started/rest-api/
 https://developers.cloudflare.com/workers-ai/platform/pricing/
 
 OpenAI API billing is separate from a ChatGPT subscription. Gemini and OpenAI account eligibility and terms apply; do not bypass provider age requirements.
+
+
+## MINI EMO Indonesian Natural Edition
+
+- Cloudflare default model: `@cf/zai-org/glm-4.7-flash` (check current availability in your Cloudflare account).
+- Cloudflare requests use the OpenAI-compatible chat-completions endpoint and role-based message history.
+- The system prompt prioritizes natural Indonesian when the user writes in Indonesian.
+- Voice settings include available Windows/browser voices, an EMO-like synthetic style preset, speed, and a test button. The exact sound depends on voices installed in Windows; this is a stylized approximation, not a copy of the proprietary EMO robot voice.
+
+To change the model, open Settings and replace the Model field with an exact model ID available in your Workers AI catalog.

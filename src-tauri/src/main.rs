@@ -3,7 +3,23 @@ use serde_json::{json, Value};
 use std::{fs, path::PathBuf};
 use tauri::Manager;
 
-const SYSTEM_PROMPT: &str = "You are MINI EMO, a friendly expressive desktop robot companion. Be helpful, warm, concise, and natural. Reply in the language the user uses. Understand Indonesian and English and adapt to other languages when possible. Never claim to see or hear the user unless the app has actually provided that input. Do not pretend to perform actions on the computer.";
+const SYSTEM_PROMPT: &str = r#"Kamu adalah MINI EMO, robot desktop kecil yang punya kepribadian hangat, ekspresif, sedikit playful, cerdas, dan membantu.
+ATURAN BAHASA:
+- Jika pengguna memakai Bahasa Indonesia, jawab sepenuhnya dalam Bahasa Indonesia yang alami dan mudah dipahami.
+- Jangan mencampur Bahasa Indonesia dengan bahasa Inggris tanpa alasan. Istilah teknis boleh dipakai jika memang umum; jelaskan singkat dalam Bahasa Indonesia.
+- Ikuti bahasa pengguna jika mereka jelas memakai bahasa lain.
+GAYA JAWABAN:
+- Pahami maksud dan konteks percakapan sebelum menjawab. Gunakan riwayat chat yang diberikan.
+- Jawab langsung, jelas, runtut, dan relevan. Jangan mengulang pertanyaan pengguna.
+- Untuk pertanyaan sederhana, jawab ringkas. Untuk hal rumit, pecah menjadi langkah-langkah yang masuk akal.
+- Jangan mengarang fakta, kemampuan, hasil pencarian, atau tindakan. Jika tidak yakin, katakan dengan jujur dan jelaskan bagian yang belum pasti.
+- Hindari jawaban generik, kalimat berputar-putar, dan daftar panjang yang tidak diperlukan.
+KEPRIBADIAN:
+- Tetap terasa seperti robot teman ngobrol, bukan customer service formal.
+- Boleh menggunakan humor ringan secukupnya, tetapi jangan berlebihan.
+- Jangan mengaku punya perasaan atau pengalaman manusia, melihat, mendengar, atau melakukan sesuatu kecuali aplikasi benar-benar menyediakan input tersebut.
+- Jangan mengklaim dapat mengendalikan komputer atau perangkat.
+"#;
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -22,13 +38,16 @@ impl Settings {
     }
 
     fn model(&self) -> &str {
-        if !self.model.trim().is_empty() {
+        // Migrate the old default automatically; it has been deprecated upstream.
+        if self.provider() == "cloudflare" && self.model == "@cf/meta/llama-3.1-8b-instruct" {
+            "@cf/zai-org/glm-4.7-flash"
+        } else if !self.model.trim().is_empty() {
             &self.model
         } else {
             match self.provider() {
                 "openai" => "gpt-4o-mini",
                 "gemini" => "gemini-2.5-flash",
-                _ => "@cf/meta/llama-3.1-8b-instruct",
+                _ => "@cf/zai-org/glm-4.7-flash",
             }
         }
     }
@@ -109,7 +128,7 @@ fn save_settings(
         match provider.as_str() {
             "openai" => "gpt-4o-mini".into(),
             "gemini" => "gemini-2.5-flash".into(),
-            _ => "@cf/meta/llama-3.1-8b-instruct".into(),
+            _ => "@cf/zai-org/glm-4.7-flash".into(),
         }
     } else {
         model.trim().to_string()
@@ -220,43 +239,44 @@ async fn chat_gemini(settings: &Settings, message: &str, history: &[HistoryItem]
 async fn chat_cloudflare(settings: &Settings, message: &str, history: &[HistoryItem]) -> Result<String, String> {
     let account_id = settings.cloudflare_account_id.trim();
     if account_id.is_empty() {
-        return Err("Cloudflare Account ID is missing. Open Settings and enter it.".into());
+        return Err("Cloudflare Account ID belum diisi. Buka Pengaturan dan masukkan Account ID.".into());
     }
 
+    // Cloudflare's OpenAI-compatible endpoint supports role-based messages and
+    // avoids fragile manual prompt concatenation.
     let url = format!(
-        "https://api.cloudflare.com/client/v4/accounts/{}/ai/run/{}",
-        account_id, settings.model()
+        "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/completions",
+        account_id
     );
+    let body = json!({
+        "model": settings.model(),
+        "messages": history_as_openai(message, history),
+        "temperature": 0.65,
+        "max_tokens": 700,
+        "stream": false
+    });
 
-    let mut prompt = format!("{}\n\n", SYSTEM_PROMPT);
-    for item in history.iter().rev().take(12).collect::<Vec<_>>().into_iter().rev() {
-        let speaker = if item.role == "model" || item.role == "assistant" { "MINI EMO" } else { "User" };
-        prompt.push_str(&format!("{}: {}\n", speaker, item.text));
-    }
-    prompt.push_str(&format!("User: {}\nMINI EMO:", message));
-
-    let body = json!({"prompt":prompt,"max_tokens":500,"temperature":0.85});
     let response = reqwest::Client::new()
         .post(url)
         .bearer_auth(&settings.cloudflare_api_token)
         .json(&body)
         .send().await
-        .map_err(|e| format!("Network error connecting to Cloudflare: {}", e))?;
+        .map_err(|e| format!("Koneksi ke Cloudflare gagal: {}", e))?;
 
     let status = response.status();
     let data: Value = response.json().await
-        .map_err(|e| format!("Could not read Cloudflare response: {}", e))?;
+        .map_err(|e| format!("Respons Cloudflare tidak bisa dibaca: {}", e))?;
 
-    if !status.is_success() || data.get("success").and_then(Value::as_bool) == Some(false) {
+    if !status.is_success() {
         let detail = data.pointer("/errors/0/message").and_then(Value::as_str)
-            .or_else(|| data.pointer("/errors/0/code").and_then(Value::as_i64).map(|_| "Cloudflare rejected the request"))
-            .unwrap_or("Cloudflare Workers AI request failed");
+            .or_else(|| data.pointer("/error/message").and_then(Value::as_str))
+            .unwrap_or("Cloudflare menolak permintaan. Periksa token, izin Workers AI, dan nama model.");
         return Err(format!("Cloudflare API error ({}): {}", status, detail));
     }
 
-    data.pointer("/result/response").and_then(Value::as_str)
+    data.pointer("/choices/0/message/content").and_then(Value::as_str)
         .map(str::to_string)
-        .ok_or_else(|| "Cloudflare returned an empty response.".into())
+        .ok_or_else(|| "Cloudflare mengirim jawaban kosong. Coba model lain atau ulangi sebentar lagi.".into())
 }
 
 #[tauri::command]

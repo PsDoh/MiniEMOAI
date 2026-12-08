@@ -261,7 +261,7 @@ $('drag-handle').addEventListener('pointerdown', async e => {
 });
 
 const providerDefaults = {
-  cloudflare: '@cf/meta/llama-3.1-8b-instruct',
+  cloudflare: '@cf/zai-org/glm-4.7-flash',
   openai: 'gpt-4o-mini',
   gemini: 'gemini-2.5-flash'
 };
@@ -334,38 +334,91 @@ function addBubble(text, kind) {
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 
-function speak(text) {
+let availableVoices = [];
+
+function loadVoices() {
   if (!('speechSynthesis' in window)) return;
+  availableVoices = window.speechSynthesis.getVoices();
+  const select = $('voice-name');
+  if (!select) return;
+  const previous = localStorage.getItem('mini-emo-voice-name') || '';
+  select.innerHTML = '<option value="">Otomatis (Bahasa Indonesia)</option>';
+  const sorted = [...availableVoices].sort((a, b) => {
+    const ai = /^id(-|_)/i.test(a.lang) ? 0 : 1;
+    const bi = /^id(-|_)/i.test(b.lang) ? 0 : 1;
+    return ai - bi || a.name.localeCompare(b.name);
+  });
+  for (const voice of sorted) {
+    const option = document.createElement('option');
+    option.value = voice.voiceURI;
+    option.textContent = `${voice.name} (${voice.lang})`;
+    select.appendChild(option);
+  }
+  if ([...select.options].some(o => o.value === previous)) select.value = previous;
+}
 
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) {
+    toast('Fitur suara tidak tersedia di perangkat ini.');
+    return;
+  }
   window.speechSynthesis.cancel();
-
   const u = new SpeechSynthesisUtterance(text);
-  const selected = $('voice-language')?.value || 'auto';
+  const selectedLang = $('voice-language')?.value || 'id-ID';
+  u.lang = selectedLang === 'auto' ? 'id-ID' : selectedLang;
 
-  if (selected !== 'auto') {
-    u.lang = selected;
-  } else if (/[\u0600-\u06FF]/.test(text)) {
-    u.lang = 'ar-SA';
-  } else if (/[\u4e00-\u9fff]/.test(text)) {
-    u.lang = 'zh-CN';
-  } else if (/[\u3040-\u30ff]/.test(text)) {
-    u.lang = 'ja-JP';
-  } else if (
-    /\b(aku|kamu|yang|dengan|untuk|tidak|bisa|saya|dan|ini|itu)\b/i.test(text)
-  ) {
-    u.lang = 'id-ID';
+  const voiceId = $('voice-name')?.value || '';
+  const selectedVoice = availableVoices.find(v => v.voiceURI === voiceId);
+  if (selectedVoice) {
+    u.voice = selectedVoice;
+    u.lang = selectedVoice.lang;
   } else {
-    u.lang = 'en-US';
+    const localIndonesian = availableVoices.find(v => /^id(-|_)/i.test(v.lang));
+    if (localIndonesian && (selectedLang === 'auto' || selectedLang === 'id-ID')) {
+      u.voice = localIndonesian;
+      u.lang = localIndonesian.lang;
+    }
   }
 
-  u.rate = 1.02;
-  u.pitch = 1.12;
-
+  const style = $('voice-style')?.value || 'emo';
+  const customRate = Number($('voice-rate')?.value || 0.95);
+  if (style === 'emo') {
+    // A subtle electronic/robotic character; actual timbre depends on installed OS voice.
+    u.rate = customRate;
+    u.pitch = 0.78;
+  } else if (style === 'soft') {
+    u.rate = Math.max(0.75, customRate - 0.08);
+    u.pitch = 0.92;
+  } else {
+    u.rate = Math.min(1.2, customRate + 0.08);
+    u.pitch = 1.18;
+  }
+  u.volume = 1;
   u.onstart = () => setMood('talking');
   u.onend = () => setMood('idle');
-
+  u.onerror = () => toast('Suara gagal diputar. Coba pilih suara Windows yang lain.');
   window.speechSynthesis.speak(u);
 }
+
+$('voice-name')?.addEventListener('change', () => {
+  localStorage.setItem('mini-emo-voice-name', $('voice-name').value);
+});
+$('voice-style')?.addEventListener('change', () => {
+  localStorage.setItem('mini-emo-voice-style', $('voice-style').value);
+});
+$('voice-rate')?.addEventListener('change', () => {
+  localStorage.setItem('mini-emo-voice-rate', $('voice-rate').value);
+});
+$('test-voice')?.addEventListener('click', () => speak('Halo! Aku MINI EMO. Sistem aktif. Senang bisa ngobrol denganmu.'));
+
+// Restore local voice preferences after the controls exist.
+if ($('voice-style')) $('voice-style').value = localStorage.getItem('mini-emo-voice-style') || 'emo';
+if ($('voice-rate')) $('voice-rate').value = localStorage.getItem('mini-emo-voice-rate') || '0.95';
 
 async function sendMessage(text) {
   text = text.trim();
@@ -504,7 +557,7 @@ $('clear-chat').addEventListener('click', () => {
   $('messages').innerHTML = '';
 
   addBubble(
-    'Fresh start! What should we talk about?',
+    'Obrolan baru dimulai. Mau bahas apa?' ,
     'bot'
   );
 });

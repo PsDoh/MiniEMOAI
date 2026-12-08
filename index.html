@@ -25,14 +25,18 @@
         <label id="account-id-row" class="hidden">Cloudflare Account ID<input id="account-id" type="text" placeholder="Paste Cloudflare Account ID" autocomplete="off" spellcheck="false"></label>
         <label id="api-key-label">Cloudflare API token<input id="api-key" type="password" placeholder="Paste Cloudflare API token" autocomplete="off"></label>
         <div id="key-status" class="hint">No API key saved yet.</div>
-        <label>Model<input id="model-name" type="text" value="@cf/meta/llama-3.1-8b-instruct" spellcheck="false"></label>
-        <label>Voice language<select id="voice-language"><option value="auto">Auto detect</option><option value="id-ID">Indonesian</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="ja-JP">日本語</option><option value="fr-FR">Français</option></select></label>
+        <label>Model<input id="model-name" type="text" value="@cf/zai-org/glm-4.7-flash" spellcheck="false"></label><p class="hint">GLM-4.7-Flash: model multibahasa untuk percakapan dan mengikuti instruksi. Pemakaian Workers AI mengikuti kuota akun Cloudflare.</p>
+        <label>Voice language<select id="voice-language"><option value="auto">Auto detect</option><option value="id-ID" selected>Bahasa Indonesia</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="ja-JP">日本語</option><option value="fr-FR">Français</option></select></label>
+        <label>Robot voice<select id="voice-name"><option value="">System default</option></select></label>
+        <label>Voice style<select id="voice-style"><option value="emo">EMO robot</option><option value="soft">Soft</option><option value="bright">Bright</option></select></label>
+        <label>Speaking speed <input id="voice-rate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></label>
+        <button id="test-voice" type="button" class="secondary">Test robot voice</button>
         <button id="save-settings" class="secondary">Save settings</button>
         <p class="hint">Leave the API token field empty to keep the saved key. Keys are stored locally on this Windows account. Never share them or upload them to GitHub.</p>
       </div>
-      <div id="messages" aria-live="polite"><div class="bubble bot">Hey! I'm MINI EMO. Tap the mic or type something. ✦</div></div>
+      <div id="messages" aria-live="polite"><div class="bubble bot">Hai! Aku MINI EMO. Ayo ngobrol! ✦</div></div>
       <form id="chat-form"><input id="message-input" placeholder="Talk to me…" autocomplete="off"/><button id="mic" type="button" title="Voice input">🎙</button><button id="send" type="submit" title="Send">➤</button></form>
-      <footer><span id="voice-state">Voice input uses your browser's speech service.</span><button id="clear-chat" type="button">Clear</button></footer>
+      <footer><span id="voice-state">Suara memakai layanan suara yang tersedia di Windows.</span><button id="clear-chat" type="button">Clear</button></footer>
     </section>
     <div id="toast" role="status"></div>
   </main>
