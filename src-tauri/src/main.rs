@@ -236,14 +236,47 @@ async fn chat_gemini(settings: &Settings, message: &str, history: &[HistoryItem]
         .ok_or_else(|| "Gemini returned an empty response.".into())
 }
 
+fn extract_cloudflare_text(data: &Value) -> Option<String> {
+    fn text_value(value: &Value) -> Option<String> {
+        match value {
+            Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+            Value::Array(parts) => {
+                let joined = parts.iter().filter_map(|part| {
+                    part.get("text").and_then(Value::as_str)
+                }).collect::<Vec<_>>().join("");
+                if joined.trim().is_empty() { None } else { Some(joined.trim().to_string()) }
+            }
+            _ => None,
+        }
+    }
+
+    // Standard OpenAI-compatible Chat Completions response.
+    if let Some(choices) = data.get("choices").and_then(Value::as_array) {
+        if let Some(choice) = choices.first() {
+            if let Some(content) = choice.pointer("/message/content").and_then(text_value) {
+                return Some(content);
+            }
+            if let Some(content) = choice.get("text").and_then(text_value) {
+                return Some(content);
+            }
+        }
+    }
+
+    // Cloudflare's native Workers AI /ai/run response.
+    for pointer in ["/result/response", "/result/output", "/response", "/output"] {
+        if let Some(value) = data.pointer(pointer).and_then(text_value) {
+            return Some(value);
+        }
+    }
+    None
+}
+
 async fn chat_cloudflare(settings: &Settings, message: &str, history: &[HistoryItem]) -> Result<String, String> {
     let account_id = settings.cloudflare_account_id.trim();
     if account_id.is_empty() {
         return Err("Cloudflare Account ID belum diisi. Buka Pengaturan dan masukkan Account ID.".into());
     }
 
-    // Cloudflare's OpenAI-compatible endpoint supports role-based messages and
-    // avoids fragile manual prompt concatenation.
     let url = format!(
         "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/completions",
         account_id
@@ -252,8 +285,11 @@ async fn chat_cloudflare(settings: &Settings, message: &str, history: &[HistoryI
         "model": settings.model(),
         "messages": history_as_openai(message, history),
         "temperature": 0.65,
-        "max_tokens": 700,
-        "stream": false
+        "max_completion_tokens": 700,
+        "stream": false,
+        "chat_template_kwargs": {
+            "enable_thinking": false
+        }
     });
 
     let response = reqwest::Client::new()
@@ -264,8 +300,11 @@ async fn chat_cloudflare(settings: &Settings, message: &str, history: &[HistoryI
         .map_err(|e| format!("Koneksi ke Cloudflare gagal: {}", e))?;
 
     let status = response.status();
-    let data: Value = response.json().await
+    let raw = response.text().await
         .map_err(|e| format!("Respons Cloudflare tidak bisa dibaca: {}", e))?;
+    let data: Value = serde_json::from_str(&raw).map_err(|_| {
+        format!("Cloudflare mengirim respons bukan JSON (HTTP {}). Coba lagi beberapa saat.", status)
+    })?;
 
     if !status.is_success() {
         let detail = data.pointer("/errors/0/message").and_then(Value::as_str)
@@ -274,9 +313,24 @@ async fn chat_cloudflare(settings: &Settings, message: &str, history: &[HistoryI
         return Err(format!("Cloudflare API error ({}): {}", status, detail));
     }
 
-    data.pointer("/choices/0/message/content").and_then(Value::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| "Cloudflare mengirim jawaban kosong. Coba model lain atau ulangi sebentar lagi.".into())
+    if let Some(answer) = extract_cloudflare_text(&data) {
+        return Ok(answer);
+    }
+
+    let finish = data.pointer("/choices/0/finish_reason")
+        .and_then(Value::as_str).unwrap_or("tidak tersedia");
+    let message_keys = data.pointer("/choices/0/message")
+        .and_then(Value::as_object)
+        .map(|m| m.keys().cloned().collect::<Vec<_>>().join(", "))
+        .unwrap_or_else(|| "tidak tersedia".into());
+    let top_keys = data.as_object()
+        .map(|o| o.keys().cloned().collect::<Vec<_>>().join(", "))
+        .unwrap_or_else(|| "bukan objek JSON".into());
+
+    Err(format!(
+        "Cloudflare merespons, tetapi teks jawaban tidak ditemukan. Model: {}. finish_reason: {}. Kolom message: {}. Kolom utama: {}. Coba kirim pesan singkat lagi.",
+        settings.model(), finish, message_keys, top_keys
+    ))
 }
 
 #[tauri::command]

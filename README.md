@@ -95,3 +95,9 @@ OpenAI API billing is separate from a ChatGPT subscription. Gemini and OpenAI ac
 - Voice settings include available Windows/browser voices, an EMO-like synthetic style preset, speed, and a test button. The exact sound depends on voices installed in Windows; this is a stylized approximation, not a copy of the proprietary EMO robot voice.
 
 To change the model, open Settings and replace the Model field with an exact model ID available in your Workers AI catalog.
+
+
+## Perbaikan Cloudflare (V2.1)
+- Pembacaan respons Cloudflare kini mendukung format Chat Completions dan format native Workers AI.
+- Jika respons kosong, aplikasi menampilkan informasi diagnostik aman (tanpa API token).
+- Permintaan menggunakan `max_completion_tokens` dan menonaktifkan keluaran thinking agar jawaban percakapan langsung lebih konsisten.
